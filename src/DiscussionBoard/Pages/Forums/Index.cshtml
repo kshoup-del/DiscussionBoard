@@ -2,6 +2,14 @@
 @model ForumsModel
 @{ ViewData["Title"] = "Forums"; }
 <h1>Forum</h1>
+
+@if (User.IsInRole("Admin"))
+{
+    <a asp-page="/Forums/Create" class="btn btn-success mb-3">
+        Create Forum
+    </a>
+}
+
 @foreach (var forum in Model.Items)
 {
     <partial name="/Pages/Forums/_ForumCard.cshtml" model="forum" />

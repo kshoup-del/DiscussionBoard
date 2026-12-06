@@ -7,6 +7,8 @@ using Serilog;
 using Serilog.Formatting.Compact;
 using DiscussionBoard.Authorization;
 using Microsoft.AspNetCore.Authorization;
+using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
 
 
 namespace DiscussionBoard
@@ -64,26 +66,142 @@ namespace DiscussionBoard
                 options.AddPolicy(ApplicationAuthorizationPolicies.IsOwnerOrAdmin, policy =>
                     policy.Requirements.Add(new IsOwnerOrAdminRequirement()));
             });
+            string knownProxy = builder.Configuration.GetValue<string?>("KnownProxy") ?? "172.30.50.10";
+
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders =
+                    ForwardedHeaders.XForwardedFor |
+                    ForwardedHeaders.XForwardedProto;
+
+                options.KnownProxies.Add(IPAddress.Parse(knownProxy));
+                options.ForwardLimit = 1;
+            });
 
             builder.Services.AddSingleton<IAuthorizationHandler, IsOwnerOrAdminHandler>();
             var app = builder.Build();
+            if (args.Contains("--bootstrap-admin", StringComparer.Ordinal))
+            {
+                if (!app.Environment.IsDevelopment())
+                {
+                    throw new InvalidOperationException("This tool is development only.");
+                }
+
+                await AdminBootstrapper.BootstrapAsync(
+                    app.Services,
+                    app.Configuration["BootstrapAdmin:Email"]
+                );
+                return;
+            }
 
             using (var scope = app.Services.CreateScope())
             {
-                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                db.Database.Migrate(); // makes sure the tables exist
-
-                if (!db.Forums.Any())
+                try
                 {
-                    db.Forums.AddRange(
-                        new Forum { Name = "General", Description = "General discussion" },
-                        new Forum { Name = "Help", Description = "Questions and answers" }
-                    );
-                    db.SaveChanges();
+                    var db = scope.ServiceProvider
+                        .GetRequiredService<ApplicationDbContext>();
+                    db.Database.Migrate();
+                    app.Logger.LogInformation("Database migrations applied");
+                }
+                catch (Exception ex)
+                {
+                    app.Logger.LogCritical(ex, "Database migration failed");
+                    throw;
+                }
+
+                try
+                {
+                    var roles = scope.ServiceProvider
+                        .GetRequiredService<RoleManager<IdentityRole>>();
+
+                    if (!roles.RoleExistsAsync(ApplicationRoles.Admin)
+                            .GetAwaiter().GetResult())
+                    {
+                        var result = roles.CreateAsync(
+                                new IdentityRole(ApplicationRoles.Admin))
+                            .GetAwaiter().GetResult();
+
+                        if (!result.Succeeded)
+                            throw new InvalidOperationException(
+                                "Unable to create Admin role");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    app.Logger.LogCritical(ex, "Role initialization failed");
+                    throw;
+                }
+
+                try
+                {
+                    var email = app.Configuration["AdminAccount:Email"];
+                    var password = app.Configuration["AdminAccount:Password"];
+
+                    if (email is not null || password is not null)
+                    {
+                        if (string.IsNullOrWhiteSpace(email) ||
+                            string.IsNullOrWhiteSpace(password) ||
+                            !new System.ComponentModel.DataAnnotations
+                                .EmailAddressAttribute().IsValid(email))
+                        {
+                            throw new InvalidOperationException(
+                                "Invalid administrator configuration");
+                        }
+
+                        var users = scope.ServiceProvider
+                            .GetRequiredService<UserManager<ApplicationUser>>();
+
+                        var admin = users.FindByEmailAsync(email)
+                            .GetAwaiter().GetResult();
+
+                        if (admin is null)
+                        {
+                            admin = new ApplicationUser
+                            {
+                                UserName = email,
+                                Email = email,
+                                EmailConfirmed = true
+                            };
+
+                            var created = users.CreateAsync(admin, password)
+                                .GetAwaiter().GetResult();
+
+                            if (!created.Succeeded)
+                                throw new InvalidOperationException(
+                                    "Administrator creation failed");
+
+                            var assigned = users.AddToRoleAsync(
+                                    admin, ApplicationRoles.Admin)
+                                .GetAwaiter().GetResult();
+
+                            if (!assigned.Succeeded)
+                            {
+                                var removed = users.DeleteAsync(admin)
+                                    .GetAwaiter().GetResult();
+
+                                if (!removed.Succeeded)
+                                    throw new InvalidOperationException(
+                                        "Administrator cleanup failed; seek help");
+
+                                throw new InvalidOperationException(
+                                    "Administrator role assignment failed");
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    app.Logger.LogCritical(ex, "Administrator seeding failed");
+                    throw;
                 }
             }
 
+
             // Configure the HTTP request pipeline.
+
+
+            app.UseForwardedHeaders();
+
             if (app.Environment.IsDevelopment())
             {
                 app.UseMigrationsEndPoint();
@@ -93,10 +211,10 @@ namespace DiscussionBoard
                 app.UseExceptionHandler("/Error");
                 // The default HSTS value is 30 days.
                 // You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-                app.UseHsts();
+                //app.UseHsts();
             }
 
-            app.UseHttpsRedirection();
+            //app.UseHttpsRedirection();
 
             app.Use(async (context, next) =>
             {
@@ -122,19 +240,6 @@ namespace DiscussionBoard
             app.MapRazorPages()
                 .WithStaticAssets();
 
-            /*if (args.Contains("--bootstrap-admin", StringComparer.Ordinal))
-              {
-                  if (!app.Environment.IsDevelopment())
-                  {
-                      throw new InvalidOperationException("This tool is development only.");
-                  }
-
-                  await AdminBootstrapper.BootstrapAsync(
-                      app.Services,
-                      app.Configuration ["BootstrapAdmin:Email"]
-                  );
-                  return;
-              }*/
             app.Run();
         }
     }
