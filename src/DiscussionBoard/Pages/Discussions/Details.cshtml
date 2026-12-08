@@ -9,9 +9,15 @@
 <h1>@Model.Thread?.Title</h1>
     <partial name="_AuthorDisplay"
          model="Model.Thread.ApplicationUser"/>
-<p>@Model.Thread?.Content</p>
+    <p>@Model.Thread?.Content</p>
+    <p>@Model.Thread.Content</p>
 
-<hr/>
+    @{
+        var discussionVote = new DiscussionBoard.Models.VoteDisplay("discussion", Model.Thread!.Id);
+    }
+    <partial name="_VoteControls" model="discussionVote" />
+
+    <hr/>
 
 <h3>Replies</h3>
 

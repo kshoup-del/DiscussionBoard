@@ -114,7 +114,8 @@ namespace DiscussionBoard
                     var roles = scope.ServiceProvider
                         .GetRequiredService<RoleManager<IdentityRole>>();
 
-                    if (!roles.RoleExistsAsync(ApplicationRoles.Admin)
+                    if (app.Environment.IsProduction() &&
+                        !roles.RoleExistsAsync(ApplicationRoles.Admin)
                             .GetAwaiter().GetResult())
                     {
                         var result = roles.CreateAsync(
@@ -137,7 +138,8 @@ namespace DiscussionBoard
                     var email = app.Configuration["AdminAccount:Email"];
                     var password = app.Configuration["AdminAccount:Password"];
 
-                    if (email is not null || password is not null)
+                    if (app.Environment.IsProduction() &&
+                        (email is not null || password is not null))
                     {
                         if (string.IsNullOrWhiteSpace(email) ||
                             string.IsNullOrWhiteSpace(password) ||

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using DiscussionBoard.Authorization;
+using DiscussionBoard.Data;
 
 namespace DiscussionBoard.Pages.Discussions;
 
@@ -18,16 +19,19 @@ public class DetailsModel : PageModel
     private readonly ILogger<DetailsModel> _logger;
     private readonly IApplicationAuthorizationService _authorization;
     public bool CanEditThread { get; set; }
+    private readonly ApplicationDbContext _db;
 
     public DetailsModel(
         DiscussionThreadService threads,
         PostService posts,
-        ILogger<DetailsModel> logger, IApplicationAuthorizationService authorization)
+        ILogger<DetailsModel> logger, IApplicationAuthorizationService authorization,
+        ApplicationDbContext db)
     {
         _threads = threads;
         _posts = posts;
         _logger = logger;
         _authorization = authorization;
+        _db = db;
     }
 
     public DiscussionThread? Thread { get; private set; }
@@ -121,6 +125,31 @@ public class DetailsModel : PageModel
         var posts = await _posts.GetForThreadAsync(threadId);
 
         PostTree = PostTreeBuilder.Build(posts);
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var postIds = _db.Posts.Where(p => p.DiscussionThreadId == threadId && !p.IsDeleted)
+            .Select(p => p.Id);
+
+        var scores = await _db.Votes
+            .Where(v => v.DiscussionThreadId == threadId ||
+                        (v.PostId.HasValue && postIds.Contains(v.PostId.Value)))
+            .GroupBy(v => new { v.DiscussionThreadId, v.PostId })
+            .Select(g => new
+            {
+                g.Key.DiscussionThreadId,
+                g.Key.PostId,
+                Score = g.Sum(v => v.Value),
+                Selection = g.Sum(v => v.UserId == userId ? v.Value : 0)
+            })
+            .ToListAsync();
+
+        ViewData["VoteScores"] = scores
+            .Select(s => new VoteDisplay(
+                s.PostId.HasValue ? "post" : "discussion",
+                s.PostId ?? s.DiscussionThreadId!.Value,
+                s.Score,
+                s.Selection))
+            .ToDictionary(v => (v.Kind, v.ItemId));
         CanEditThread = await _authorization.CanEditAsync(User, Thread);
 
         return true;

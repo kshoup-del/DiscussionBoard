@@ -25,5 +25,26 @@
 .env
 **/Data/*.db*
 **/Logs
+# Sensitive local configuration
+**/.env.*
+**/secrets.json
+**/*.pfx
+**/*.pem
+**/*.key
+
+# Security scan reports
+**/zap-reports
+**/betterleaks-reports
+
+# Archived projects
+**/*.zip
+
+# Local databases
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
 LICENSE
 README.md

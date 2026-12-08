@@ -194,6 +194,45 @@ namespace DiscussionBoard.Data.Migrations
                     b.ToTable("Posts");
                 });
 
+            modelBuilder.Entity("DiscussionBoard.Models.Vote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DiscussionThreadId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PostId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("DiscussionThreadId", "UserId")
+                        .IsUnique()
+                        .HasFilter("DiscussionThreadId IS NOT NULL");
+
+                    b.HasIndex("PostId", "UserId")
+                        .IsUnique()
+                        .HasFilter("PostId IS NOT NULL");
+
+                    b.ToTable("Votes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Votes_OneTarget", "(DiscussionThreadId IS NULL) <> (PostId IS NULL)");
+
+                            t.HasCheckConstraint("CK_Votes_Value", "Value IN (-1, 1)");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -369,6 +408,25 @@ namespace DiscussionBoard.Data.Migrations
                     b.Navigation("DiscussionThread");
 
                     b.Navigation("ParentPost");
+                });
+
+            modelBuilder.Entity("DiscussionBoard.Models.Vote", b =>
+                {
+                    b.HasOne("DiscussionBoard.Models.DiscussionThread", null)
+                        .WithMany()
+                        .HasForeignKey("DiscussionThreadId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("DiscussionBoard.Models.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("DiscussionBoard.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

@@ -1,0 +1,53 @@
+﻿
+@using DiscussionBoard.Models
+@model VoteDisplay
+
+@{
+    var scores = ViewData["VoteScores"] as Dictionary<(string, int), VoteDisplay>;
+    var vote = scores?.GetValueOrDefault((Model.Kind, Model.ItemId)) ?? Model;
+    var up = vote.Selection == 1;
+    var down = vote.Selection == -1;
+}
+
+<div class="d-flex align-items-center gap-2 my-2">
+    <span>Score: @vote.Score</span>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form method="post"
+              asp-page="/Discussions/Vote"
+              asp-route-kind="@vote.Kind"
+              asp-route-itemId="@vote.ItemId"
+              asp-antiforgery="true"
+              class="d-inline-flex gap-1">
+
+            <button type="submit" name="value" value="1"
+                    class="btn btn-sm @(up ? "btn-info" : "btn-outline-secondary")"
+                    aria-label="Upvote @vote.Kind"
+                    aria-pressed="@(up ? "true" : "false")">
+                <img src="~/images/avatars/hand-thumbs-up.svg" width="16" height="16" alt="" />
+            </button>
+
+            <button type="submit" name="value" value="-1"
+                    class="btn btn-sm @(down ? "btn-info" : "btn-outline-secondary")"
+                    aria-label="Downvote @vote.Kind"
+                    aria-pressed="@(down ? "true" : "false")">
+                <img src="~/images/avatars/hand-thumbs-down.svg" width="16" height="16" alt="" />
+            </button>
+
+            @if (up || down)
+            {
+                <button type="submit" name="value" value="0"
+                        class="btn btn-sm btn-outline-secondary">
+                    Remove vote
+                </button>
+            }
+        </form>
+
+        @if (up || down)
+        {
+            <small>Your vote: @(up ? "Up" : "Down")</small>
+        }
+    }
+</div>
+

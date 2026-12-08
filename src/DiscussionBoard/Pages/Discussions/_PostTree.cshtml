@@ -6,6 +6,12 @@
     <partial name="_AuthorDisplay"
              model="Model.Post.ApplicationUser" />
     <p class="mb-1">@Model.Post.Content</p>
+
+    @{
+        var postVote = new DiscussionBoard.Models.VoteDisplay("post", Model.Post.Id);
+    }
+
+    <partial name="_VoteControls" model="postVote" />
     <small class="text-muted">@Model.Post.ApplicationUser?.UserName — @Model.Post.CreatedAt.ToLocalTime().ToString("g")</small>
     @if (await Authorization.CanEditAsync(User, Model.Post))
     {
