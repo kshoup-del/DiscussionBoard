@@ -38,3 +38,14 @@ Thumbs.db
 **/*.coveragexml
 
 .env
+# Sensitive local configuration
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# Security scan reports
+zap-reports/
+betterleaks-reports/
