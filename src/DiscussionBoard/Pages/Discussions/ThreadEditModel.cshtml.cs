@@ -42,7 +42,7 @@ public class ThreadEditModel : PageModel
         Input = new DiscussionEditViewModel
         {
             Title = thread.Title,
-            Content = thread.Content
+            Content =  BoardBody.Preview(thread.Content)
         };
 
         return Page();

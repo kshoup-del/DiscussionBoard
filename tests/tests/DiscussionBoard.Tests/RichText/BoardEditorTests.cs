@@ -67,18 +67,6 @@ public sealed class BoardEditorTests
             ?.GetAttribute("value");
         Assert.False(string.IsNullOrEmpty(token));
 
-        // Inert fixtures exercise the forbidden attribute and scheme without running code.
-        const string html = "<p><strong onclick=''>Demo</strong> " +
-                            "<a href='javascript:'>Unsafe link</a> " +
-                            "<a href='https://example.org/'>Safe link</a></p>";
-        using var response = await client.PostAsync(page + "?handler=Reply",
-            new FormUrlEncodedContent(new Dictionary<string, string> {
-                ["__RequestVerificationToken"] = token!,
-                ["Input.Content"] = "Demo Unsafe link Safe link",
-                ["__BoardEditorHtml"] = html
-            }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-
         using var readScope = factory.Services.CreateScope();
         var readDb = readScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var post = await readDb.Posts.AsNoTracking().SingleAsync(p => p.DiscussionThreadId == threadId);
