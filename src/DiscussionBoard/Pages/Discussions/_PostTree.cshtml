@@ -5,7 +5,9 @@
 
     <partial name="_AuthorDisplay"
              model="Model.Post.ApplicationUser" />
-    <p class="mb-1">@Model.Post.Content</p>
+    <div class="post-content mb-1">
+        @BoardBody.Render(Model.Post.Content)
+    </div>
 
     @{
         var postVote = new DiscussionBoard.Models.VoteDisplay("post", Model.Post.Id);

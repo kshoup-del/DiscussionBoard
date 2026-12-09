@@ -18,7 +18,8 @@
 
     <div class="mb-3">
         <label asp-for="Input.Content" class="form-label"></label>
-        <textarea asp-for="Input.Content" class="form-control" rows="5"></textarea>
+        <textarea asp-for="Input.Content" class="form-control" rows="5"
+          data-rich-editor="__BoardEditorHtml"></textarea>
         <span asp-validation-for="Input.Content" class="text-danger"></span>
     </div>
 
