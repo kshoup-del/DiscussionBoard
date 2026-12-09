@@ -139,7 +139,9 @@ public class DetailsModel : PageModel
                 g.Key.DiscussionThreadId,
                 g.Key.PostId,
                 Score = g.Sum(v => v.Value),
-                Selection = g.Sum(v => v.UserId == userId ? v.Value : 0)
+                Selection = g.Sum(v => v.UserId == userId ? v.Value : 0),
+                Upvotes = g.Count(v => v.Value == 1),
+                Downvotes = g.Count(v => v.Value == -1)
             })
             .ToListAsync();
 
@@ -148,9 +150,10 @@ public class DetailsModel : PageModel
                 s.PostId.HasValue ? "post" : "discussion",
                 s.PostId ?? s.DiscussionThreadId!.Value,
                 s.Score,
-                s.Selection))
+                s.Selection,
+                s.Upvotes,
+                s.Downvotes))
             .ToDictionary(v => (v.Kind, v.ItemId));
-        CanEditThread = await _authorization.CanEditAsync(User, Thread);
 
         return true;
     }

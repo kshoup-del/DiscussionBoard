@@ -18,7 +18,7 @@ Each badge shows the current status of the automated tests for that stage of the
 ## Project Environment
 
 - .NET 10
-- Rider-friendly repository 
+- Rider-friendly repository
 - Shared MSBuild settings in `Directory.Build.props`
 - Local .NET tools in `.config/dotnet-tools.json`
 - xUnit.net v3-generation tests using the 4.x package line and Microsoft Testing Platform v2
@@ -342,4 +342,45 @@ git push
 CHECK GITHUB
 ```
 
-**Pull when you begin. Commit while you work. Push before you leave.**
+**Pull when you begin. Commit while you work. Push before you leave
+
+Features
+- Forums and discussions. Signed-in users can create discussions and reply to individual posts. Replies appear beneath their parent post.
+- User profiles. Users can choose a display name and avatar. Both appear alongside their discussions and replies.
+- Discussion and post voting. Signed-in users can upvote or downvote a discussion or post, switch their vote, or select the same vote again to remove it. The controls show separate upvote and downvote counts and the user’s current selection. Database constraints enforce one active vote per user per item.
+- Rich-text editing. Discussion and reply editors support bold, italic, lists, and links. The server sanitizes formatted content and allows HTTP and HTTPS links.
+
+Dependencies and database requirements
+-DiscussionBoard uses ASP.NET Core Razor Pages on .NET 10, ASP.NET Core Identity for accounts and roles, Entity Framework Core with SQLite for storage, HtmlSanitizer for rich text, and Serilog for structured logs.
+-For local development, install a stable .NET 10 SDK compatible with global.json. The repository includes a local tool manifest for dotnet-ef 10.0.12. Container deployment requires Docker Desktop running Linux containers with Docker Compose.
+-SQLite stores the database in a single file and runs without a separate database server. The application needs write access to the database directory and the Logs directory.
+
+Configuration
+-ConnectionStrings:DefaultConnection -	Uses DataSource=Data/discussion.db locally and Data Source=/app/Data/discussion.db in the container.
+-AdminAccount__Email -	Email address used to create the initial administrator in Production.
+-AdminAccount__Password -	Password used when creating that administrator. Changing this value later does not reset an existing account’s password.
+-KnownProxy -	Trusted Nginx address for forwarded headers. The default, 172.30.50.10, matches the static address in compose.yaml.
+
+Libraries Used
+Library
+ASP.NET Core Razor Pages -	Renders forum, discussion, and profile pages and handles form submissions.
+ASP.NET Core Identity -	Handles registration, sign-in, and role management.
+Entity Framework Core with SQLite -	Stores accounts, discussions, posts, profiles, and votes. Migrations create and update the database schema.
+Quill -	Provides the rich-text editor for discussions and replies, with toolbar controls for bold, italic, lists, and links.
+HtmlSanitizer -	Sanitizes rich-text content on the server and preserves supported formatting.
+AngleSharp -	Parses sanitized HTML so the application can validate link destinations and extract plain text for previews.
+Bootstrap Icons -	Provides the thumbs-up and thumbs-down icons for discussion and post voting.
+Serilog	- Writes structured application logs to the console and daily JSON files.
+xUnit.net -	Runs automated tests for features including voting, profile display, and nested replies.
+
+Deployment with Docker Compose
+Validate the configuration, build the application, and start the services:
+docker compose config --quiet
+docker compose up -d --build
+
+docker compose ps -a
+docker compose logs discussionboard
+
+The volume-init service should exit with code 0. The discussionboard and nginx services should be running, and the application logs should show Database migrations applied. Open http://localhost and sign in with the administrator credentials from .env. Nginx serves the site on local port 80.
+
+o stop the deployment, run docker compose down. The discussionboard-data and discussionboard-logs volumes preserve the SQLite database and application logs between deployments. Run docker compose up -d to start the site again. Using docker compose down -v deletes both volumes and their contents.

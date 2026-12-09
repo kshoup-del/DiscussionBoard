@@ -15,6 +15,7 @@ public class ThreadEditModel : PageModel
     private readonly DiscussionThreadService _threads;
     private readonly IApplicationAuthorizationService _authorization;
     private readonly ILogger<ThreadEditModel> _logger;
+    public string? InitialContentHtml { get; private set; }
 
     public ThreadEditModel(
         DiscussionThreadService threads,
@@ -39,10 +40,12 @@ public class ThreadEditModel : PageModel
         if (!await _authorization.CanEditAsync(User, thread))
             return Forbid();
 
+        InitialContentHtml = BoardBody.EditorHtml(thread.Content);
+
         Input = new DiscussionEditViewModel
         {
             Title = thread.Title,
-            Content =  BoardBody.Preview(thread.Content)
+            Content = BoardBody.Preview(thread.Content)
         };
 
         return Page();

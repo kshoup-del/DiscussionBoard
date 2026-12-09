@@ -24,10 +24,4 @@
       <ProjectReference Include="..\..\src\DiscussionBoard\DiscussionBoard.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Compile Include="..\tests\DiscussionBoard.Tests\RichText\BoardEditorTests.cs">
-        <Link>BoardEditorTests.cs</Link>
-      </Compile>
-    </ItemGroup>
-
 </Project>

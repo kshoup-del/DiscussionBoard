@@ -13,6 +13,8 @@ public class EditPostModel : PageModel
     private readonly PostService _posts;
     private readonly IApplicationAuthorizationService _authorization;
     private readonly ILogger<EditPostModel> _logger;
+    /// <summary>Gets the sanitized HTML used to populate the reply editor.</summary>
+    public string? InitialContentHtml { get; private set; }
 
     public EditPostModel(
         PostService posts,
@@ -43,11 +45,11 @@ public class EditPostModel : PageModel
             return Forbid();
         }
 
-
+        InitialContentHtml = BoardBody.EditorHtml(post.Content);
         Input = new DiscussionEditViewModel
         {
             Title = post.Title,
-            Content = post.Content
+            Content = BoardBody.Preview(post.Content)
         };
 
         return Page();

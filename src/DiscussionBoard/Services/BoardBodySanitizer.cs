@@ -49,12 +49,19 @@ public static class BoardBodySanitizer
         return body;
     }
 
-    // May also receive a submitted value when an invalid form is redisplayed.
+    /// <summary>Sanitizes stored rich text before it is displayed or loaded into the editor.</summary>
+    /// <param name="html">The HTML fragment to sanitize.</param>
+    /// <returns>Sanitized HTML, or an empty string for missing or oversized input.</returns>
     public static string ForDisplay(string? html) =>
         string.IsNullOrEmpty(html) || html.Length > MaxHtmlLength
             ? string.Empty
             : CleanBody(html).InnerHtml;
 
+    /// <summary>Prepares a discussion or reply body for storage and validates its visible text.</summary>
+    /// <param name="plain">The plain-text submission used when HTML is absent.</param>
+    /// <param name="html">Optional editor HTML to sanitize and use as the source of visible text.</param>
+    /// <param name="maxTextLength">The maximum permitted length of the visible text.</param>
+    /// <returns>The prepared body, or null when the content is visually empty or exceeds a size limit.</returns>
     public static Body? Prepare(string? plain, string? html, int maxTextLength)
     {
         string? clean = null;

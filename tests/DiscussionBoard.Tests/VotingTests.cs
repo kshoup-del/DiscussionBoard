@@ -12,8 +12,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DiscussionBoard.Tests.DatabaseAndUI;
 
+/// <summary>
+/// Tests discussion and post voting through the web interface and checks the resulting database records.
+/// </summary>
 public sealed class VotingTests
 {
+    /// <summary>Verifies that a voter can change and remove a vote while preserving another user's vote.</summary>
+    /// <param name="kind">The voting target, either "discussion" or "post".</param>
+    /// <returns>A task that completes after checking each vote change.</returns>
     [Theory]
     [InlineData("discussion")]
     [InlineData("post")]
@@ -93,6 +99,9 @@ public sealed class VotingTests
     {
         public WebApplicationFactory<Program> App { get; } = app;
 
+        /// <summary>Creates a test board with two voters, one discussion, and one reply.</summary>
+        /// <param name="kind">The voting target, either "discussion" or "post".</param>
+        /// <returns>The initialized board configured for that target.</returns>
         public static async Task<VotingBoard> CreateAsync(string kind)
         {
             var factory = new AuthenticationWebTestFactory(enableTestUser: true);
@@ -119,6 +128,9 @@ public sealed class VotingTests
             return new VotingBoard(factory, app, thread.Id, kind == "post" ? post.Id : thread.Id, kind);
         }
 
+        /// <summary>Creates a signed-in test client with automatic redirects disabled.</summary>
+        /// <param name="userId">The test user ID to send with each request.</param>
+        /// <returns>A client authenticated as the specified user.</returns>
         public HttpClient CreateClient(string userId)
         {
             var client = App.CreateClient(new WebApplicationFactoryClientOptions
@@ -130,6 +142,9 @@ public sealed class VotingTests
             return client;
         }
 
+        /// <summary>Finds the voting form for the selected discussion or post.</summary>
+        /// <param name="client">The client used to load the discussion page.</param>
+        /// <returns>The HTML form for the selected target.</returns>
         public async Task<AngleSharp.Dom.IElement> GetFormAsync(HttpClient client)
         {
             var html = await client.GetStringAsync($"/Discussion/{threadId}");
@@ -137,9 +152,18 @@ public sealed class VotingTests
             return Assert.Single(document.QuerySelectorAll($"form[action='/Discussions/Vote/{kind}/{itemId}']"));
         }
 
+        /// <summary>Loads the current voting form and submits the requested vote.</summary>
+        /// <param name="client">The signed-in voter’s client.</param>
+        /// <param name="value">The submitted vote, or zero to remove it.</param>
+        /// <returns>A task representing the form submission.</returns>
         public async Task SubmitAsync(HttpClient client, int value) =>
             await SubmitFormAsync(client, await GetFormAsync(client), value);
 
+        /// <summary>Posts a vote using the supplied form's action and antiforgery token.</summary>
+        /// <param name="client">The client that loaded the form.</param>
+        /// <param name="form">The voting form to submit.</param>
+        /// <param name="value">The submitted vote, or zero to remove it.</param>
+        /// <returns>A task that completes after checking the redirect response.</returns>
         public static async Task SubmitFormAsync(HttpClient client, AngleSharp.Dom.IElement form, int value)
         {
             var token = form.QuerySelector("input[name='__RequestVerificationToken']")?.GetAttribute("value");
@@ -153,6 +177,12 @@ public sealed class VotingTests
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         }
 
+        /// <summary>Checks the displayed score, selected button, and stored votes for the target.</summary>
+        /// <param name="client">The signed-in client viewing the vote controls.</param>
+        /// <param name="user">The user ID whose saved vote is checked.</param>
+        /// <param name="score">The expected net score across all voters.</param>
+        /// <param name="selection">The user's expected vote, or zero for no vote.</param>
+        /// <returns>A task that completes after the page and database checks.</returns>
         public async Task AssertVoteAsync(HttpClient client, string user, int score, int selection)
         {
             var form = await GetFormAsync(client);
@@ -179,6 +209,7 @@ public sealed class VotingTests
                 Assert.Equal(selection, Assert.Single(userRows).Value);
         }
 
+        /// <summary>Releases the test application and its database factory.</summary>
         public void Dispose()
         {
             App.Dispose();

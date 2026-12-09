@@ -10,8 +10,8 @@
 }
 
 <div class="d-flex align-items-center gap-2 my-2">
-    <span>Score: @vote.Score</span>
 
+    <span class="visually-hidden">Score: @vote.Score</span>
     @if (User.Identity?.IsAuthenticated == true)
     {
         <form method="post"
@@ -21,19 +21,21 @@
               asp-antiforgery="true"
               class="d-inline-flex gap-1">
 
+            <span class="align-self-center" aria-label="@vote.Upvotes upvotes">@vote.Upvotes</span>
             <button type="submit" name="value" value="1"
                     class="btn btn-sm @(up ? "btn-info" : "btn-outline-secondary")"
                     aria-label="Upvote @vote.Kind"
                     aria-pressed="@(up ? "true" : "false")">
-                <img src="~/images/avatars/hand-thumbs-up.svg" width="16" height="16" alt="" />
+                <img src="~/images/avatars/hand-thumbs-up.svg" width="16" height="16" alt=""/>
             </button>
 
             <button type="submit" name="value" value="-1"
                     class="btn btn-sm @(down ? "btn-info" : "btn-outline-secondary")"
                     aria-label="Downvote @vote.Kind"
                     aria-pressed="@(down ? "true" : "false")">
-                <img src="~/images/avatars/hand-thumbs-down.svg" width="16" height="16" alt="" />
+                <img src="~/images/avatars/hand-thumbs-down.svg" width="16" height="16" alt=""/>
             </button>
+            <span class="align-self-center" aria-label="@vote.Downvotes downvotes">@vote.Downvotes</span>
 
             @if (up || down)
             {
